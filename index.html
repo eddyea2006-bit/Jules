@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para Jules &lt;3</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=Fira+Code:wght@300;400&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Título principal superior */
+    .title-top {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      font-size: clamp(2rem, 4.5vw, 3.4rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #fff6fa;
+      text-shadow:
+        0 0 10px rgba(255, 160, 210, 0.9),
+        0 0 24px rgba(215, 115, 255, 0.7),
+        0 0 42px rgba(255, 105, 180, 0.45);
+      animation: fadeDown 1.8s ease-out forwards;
+    }
+
+    /* Dedicatoria fija inferior */
+    .dedication-bottom {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 820px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-style: italic;
+      line-height: 1.45;
+      color: rgba(255, 240, 248, 0.92);
+      text-shadow:
+        0 0 8px rgba(255, 150, 200, 0.65),
+        0 0 18px rgba(170, 90, 255, 0.4);
+      opacity: 0;
+      animation: fadeUp 2.6s ease-out 0.6s forwards;
+    }
+
+    /* Indicador sutil de interacción */
+    .hint {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.72rem;
+      color: rgba(255, 200, 230, 0.48);
+      pointer-events: none;
+      z-index: 10;
+      letter-spacing: 0.04em;
+    }
+
+    /* Control sutil de música de fondo ("Star Shopping" - Lil Peep) */
+    .music-btn {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 160, 210, 0.42);
+      background: rgba(14, 6, 22, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: rgba(255, 232, 245, 0.9);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 0 12px rgba(215, 115, 255, 0.22);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+    }
+
+    .music-btn:hover {
+      border-color: rgba(255, 160, 210, 0.9);
+      box-shadow: 0 0 18px rgba(255, 120, 200, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .music-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 190, 230, 0.55);
+      flex-shrink: 0;
+    }
+
+    .music-btn.playing .music-dot {
+      background: #ff9ad5;
+      box-shadow: 0 0 8px #ff78c8;
+      animation: pulseDot 1.3s ease-in-out infinite;
+    }
+
+    #yt-audio-wrap {
+      position: fixed;
+      bottom: 4px;
+      left: 4px;
+      width: 200px;
+      height: 113px;
+      opacity: 0.001;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    @media (max-width: 640px) {
+      .title-top {
+        top: 44px;
+      }
+      .music-btn {
+        top: 10px;
+        left: 10px;
+        padding: 4px 10px;
+        font-size: 0.62rem;
+      }
+      .hint {
+        top: 14px;
+        right: 10px;
+        font-size: 0.6rem;
+      }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.5); opacity: 0.5; }
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translate(-50%, -18px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translate(-50%, 18px); }
+      to   { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body>
+  <h1 class="title-top">Para Jules &lt;3</h1>
+  <button id="musicBtn" class="music-btn" type="button" aria-label="Reproducir o pausar Star Shopping de Lil Peep">
+    <span class="music-dot"></span>
+    <span id="musicLabel">♫ Star Shopping</span>
+  </button>
+  <div class="hint">[ arrastra: rotar | rueda: zoom ]</div>
+  <canvas id="scene"></canvas>
+  <p class="dedication-bottom">
+    Estos Lirios nunca se van a marchitar, es un recuerdo para que siempre te acuerdes lo mucho que te aprecio y la gran mujer que eres
+  </p>
+
+  <!-- Reproductor discreto de fondo (YouTube IFrame API) -->
+  <div id="yt-audio-wrap" aria-hidden="true">
+    <div id="yt-audio-player"></div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    // Parámetros de cámara y rotación
+    let rotY = 0.0;
+    let rotX = 0.22;
+    let targetRotX = 0.22;
+    let autoSpin = 0.0045;
+    let zoom = 1.0;
+    let targetZoom = 1.0;
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let pinchDist = null;
+
+    // Paleta de caracteres estilo terminal oscura / arte digital
+    const ASCII_PETAL = ['*', '+', '·', '✦', '✧', '•', ':'];
+    const ASCII_STEM  = ['|', '/', '\\', ':', '·', '+'];
+
+    // Estructura de primitivas 3D
+    const points = [];   // Puntos con color, tamaño y carácter opcional
+    const lines  = [];   // Trazos finos 3D (nervaduras, estambres, envoltura)
+    const floating = []; // Partículas flotantes (polen, destellos, corazones)
+
+    // =========================================================
+    // UTILIDADES 3D
+    // =========================================================
+    function addPoint(x, y, z, color, size, char = '', alpha = 1, glow = false) {
+      points.push({ x, y, z, color, size, char, alpha, glow });
+    }
+
+    function addLine(x1, y1, z1, x2, y2, z2, color, width = 1, alpha = 0.6) {
+      lines.push({ x1, y1, z1, x2, y2, z2, color, width, alpha });
+    }
+
+    function rotateVec(x, y, z, ax, ay, az) {
+      // Rotación Z
+      let cos = Math.cos(az), sin = Math.sin(az);
+      let x1 = x * cos - y * sin;
+      let y1 = x * sin + y * cos;
+      let z1 = z;
+      // Rotación X
+      cos = Math.cos(ax); sin = Math.sin(ax);
+      let y2 = y1 * cos - z1 * sin;
+      let z2 = y1 * sin + z1 * cos;
+      let x2 = x1;
+      // Rotación Y
+      cos = Math.cos(ay); sin = Math.sin(ay);
+      let x3 = x2 * cos + z2 * sin;
+      let z3 = -x2 * sin + z2 * cos;
+      let y3 = y2;
+      return { x: x3, y: y3, z: z3 };
+    }
+
+    // Interpolación de color RGB
+    function lerpColor(c1, c2, t) {
+      const r = Math.round(c1[0] + (c2[0] - c1[0]) * t);
+      const g = Math.round(c1[1] + (c2[1] - c1[1]) * t);
+      const b = Math.round(c1[2] + (c2[2] - c1[2]) * t);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // =========================================================
+    // GENERACIÓN PARAMÉTRICA DE UN LIRIO EN 3D (6 TÉPALOS)
+    // =========================================================
+    function buildLily(cx, cy, cz, dirX, dirY, dirZ, scale, palette) {
+      // Calcula ángulos aproximados para orientar la flor hacia fuera del ramo
+      const yaw = Math.atan2(dirX, dirZ);
+      const pitch = Math.atan2(dirY, Math.sqrt(dirX * dirX + dirZ * dirZ)) - Math.PI / 2;
+
+      const petalCount = 6;
+      const uSteps = 16; // Largo del pétalo
+      const vSteps = 9;  // Ancho del pétalo
+
+      for (let p = 0; p < petalCount; p++) {
+        const isOuter = (p % 2 === 0);
+        const angle = (p * Math.PI * 2) / petalCount;
+        const length = (isOuter ? 68 : 62) * scale;
+        const maxWidth = (isOuter ? 17 : 15) * scale;
+        const flare = isOuter ? 0.88 : 0.72; // Los tépalos externos abren un poco más
+
+        let prevMid = null;
+
+        for (let i = 0; i <= uSteps; i++) {
+          const u = i / uSteps; // 0 = base, 1 = punta
+          // Perfil ancho tipo lanza (más ancho en u ~ 0.35, fino en la punta)
+          const widthProfile = Math.sin(Math.pow(u, 0.75) * Math.PI);
+          // Curvatura en trompeta hacia afuera con ligera vuelta en la punta
+          const rOut = u * length * flare + Math.pow(u, 2.6) * 20 * scale;
+          const height = (u * 36 - Math.pow(u, 2.2) * 32) * scale;
+
+          // Punto central para nervadura luminosa
+          const midLocal = rotateVec(0, -height, rOut, 0, angle, 0);
+          const midRot = rotateVec(midLocal.x, midLocal.y, midLocal.z, pitch * 0.55, yaw, 0);
+          const mx = cx + midRot.x;
+          const my = cy + midRot.y;
+          const mz = cz + midRot.z;
+
+          if (prevMid) {
+            addLine(prevMid.x, prevMid.y, prevMid.z, mx, my, mz, palette.vein, 1.0, 0.55);
+          }
+          prevMid = { x: mx, y: my, z: mz };
+
+          for (let j = 0; j <= vSteps; j++) {
+            const v = (j / vSteps) * 2 - 1; // -1 a 1
+            const lateral = v * maxWidth * widthProfile;
+            // Curvatura cóncava transversal del pétalo
+            const curl = -Math.pow(Math.abs(v), 1.8) * 6.5 * scale * (0.4 + u * 0.8);
+
+            const local = {
+              x: lateral,
+              y: -(height + curl),
+              z: rOut
+            };
+
+            const angled = rotateVec(local.x, local.y, local.z, 0, angle, 0);
+            const world = rotateVec(angled.x, angled.y, angled.z, pitch * 0.55, yaw, 0);
+
+            const px = cx + world.x;
+            const py = cy + world.y;
+            const pz = cz + world.z;
+
+            // Color según posición: base más magenta/violeta -> punta blanco perlado/rosa
+            let color;
+            if (u < 0.45) {
+              color = lerpColor(palette.base, palette.mid, u / 0.45);
+            } else {
+              color = lerpColor(palette.mid, palette.tip, (u - 0.45) / 0.55);
+            }
+
+            const isEdge = (j === 0 || j === vSteps || i === uSteps);
+            const ch = isEdge ? '✧' : ASCII_PETAL[(i + j + p) % ASCII_PETAL.length];
+            const sz = isEdge ? 2.1 : 1.45;
+            const alpha = isEdge ? 0.95 : 0.78;
+
+            addPoint(px, py, pz, color, sz, ch, alpha, isEdge);
+          }
+        }
+      }
+
+      // Estambres prominentes (6 filamentos dorados/anaranjados + anteras)
+      for (let s = 0; s < 6; s++) {
+        const ang = (s * Math.PI * 2) / 6 + 0.25;
+        const len = 46 * scale;
+        const spread = 14 * scale;
+
+        const base = { x: 0, y: -4 * scale, z: 0 };
+        const tipLocal = {
+          x: Math.cos(ang) * spread,
+          y: -len,
+          z: Math.sin(ang) * spread
+        };
+        const tipRot = rotateVec(tipLocal.x, tipLocal.y, tipLocal.z, pitch * 0.55, yaw, 0);
+
+        addLine(
+          cx + base.x, cy + base.y, cz + base.z,
+          cx + tipRot.x, cy + tipRot.y, cz + tipRot.z,
+          'rgb(255, 210, 95)', 1.25, 0.9
+        );
+
+        // Antera luminosa naranja/dorada
+        addPoint(
+          cx + tipRot.x, cy + tipRot.y, cz + tipRot.z,
+          'rgb(255, 165, 55)', 3.6, '✦', 1.0, true
+        );
+      }
+
+      // Pistilo central
+      const pistilTip = rotateVec(0, -52 * scale, 0, pitch * 0.55, yaw, 0);
+      addLine(cx, cy, cz, cx + pistilTip.x, cy + pistilTip.y, cz + pistilTip.z, 'rgb(200, 255, 170)', 1.5, 0.9);
+      addPoint(cx + pistilTip.x, cy + pistilTip.y, cz + pistilTip.z, 'rgb(255, 240, 180)', 3.2, '•', 1.0, true);
+    }
+
+    // =========================================================
+    // TALLOS, HOJAS ALARGADAS Y ENVOLTURA CÓNICA
+    // =========================================================
+    function buildStem(topX, topY, topZ, bottomX, bottomY, bottomZ) {
+      const steps = 22;
+      let prev = null;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = topX + (bottomX - topX) * t;
+        const y = topY + (bottomY - topY) * t;
+        const z = topZ + (bottomZ - topZ) * t;
+        if (prev) {
+          addLine(prev.x, prev.y, prev.z, x, y, z, 'rgb(30, 175, 105)', 2.0, 0.85);
+        }
+        if (i % 2 === 0) {
+          addPoint(x, y, z, 'rgb(60, 225, 140)', 1.6, ASCII_STEM[i % ASCII_STEM.length], 0.8, false);
+        }
+        prev = { x, y, z };
+      }
+    }
+
+    function buildLeaf(ox, oy, oz, angleY, length, width) {
+      const uSteps = 14;
+      let prev = null;
+      for (let i = 0; i <= uSteps; i++) {
+        const u = i / uSteps;
+        const r = u * length;
+        const y = -(Math.sin(u * Math.PI * 0.85) * length * 0.55);
+        const w = Math.sin(u * Math.PI) * width;
+
+        const center = rotateVec(0, y, r, 0, angleY, 0);
+        const cx = ox + center.x;
+        const cy = oy + center.y;
+        const cz = oz + center.z;
+
+        if (prev) {
+          addLine(prev.x, prev.y, prev.z, cx, cy, cz, 'rgb(40, 200, 120)', 1.3, 0.7);
+        }
+        prev = { x: cx, y: cy, z: cz };
+
+        for (let side of [-1, 1]) {
+          const edgeLocal = rotateVec(side * w, y + 3, r, 0, angleY, 0);
+          addPoint(
+            ox + edgeLocal.x, oy + edgeLocal.y, oz + edgeLocal.z,
+            lerpColor([20, 140, 85], [110, 255, 175], u),
+            1.5, '·', 0.72, false
+          );
+        }
+      }
+    }
+
+    function buildWrapper() {
+      // Cono elegante translúcido con trazos finos y destellos
+      const rings = 14;
+      const segs = 28;
+      const topY = 18;
+      const botY = 195;
+
+      for (let r = 0; r <= rings; r++) {
+        const t = r / rings;
+        const y = topY + (botY - topY) * t;
+        // Forma cónica ligeramente acampanada arriba
+        const radius = (1 - t) * 98 + t * 24 + Math.sin(t * Math.PI) * 8;
+
+        for (let s = 0; s < segs; s++) {
+          const a = (s / segs) * Math.PI * 2;
+          const wave = Math.sin(a * 5) * 6 * (1 - t); // Pliegues del papel
+          const x = Math.cos(a) * (radius + wave);
+          const z = Math.sin(a) * (radius + wave);
+
+          const color = lerpColor([235, 195, 255], [120, 80, 165], t);
+          if (r % 2 === 0 || s % 2 === 0) {
+            addPoint(x, y, z, color, r === 0 ? 2.2 : 1.3, r === 0 ? '✧' : '·', r === 0 ? 0.85 : 0.42, r === 0);
+          }
+
+          // Líneas verticales de pliegues
+          if (r < rings && s % 2 === 0) {
+            const t2 = (r + 1) / rings;
+            const y2 = topY + (botY - topY) * t2;
+            const rad2 = (1 - t2) * 98 + t2 * 24 + Math.sin(t2 * Math.PI) * 8;
+            const wave2 = Math.sin(a * 5) * 6 * (1 - t2);
+            addLine(
+              x, y, z,
+              Math.cos(a) * (rad2 + wave2), y2, Math.sin(a) * (rad2 + wave2),
+              'rgba(230, 180, 255, 0.35)', 0.9, 0.32
+            );
+          }
+        }
+      }
+
+      // Lazo / cinta luminosa en el centro del ramo
+      const knotY = 128;
+      const knotR = 56;
+      for (let s = 0; s < 36; s++) {
+        const a = (s / 36) * Math.PI * 2;
+        addPoint(Math.cos(a) * knotR, knotY, Math.sin(a) * knotR, 'rgb(255, 145, 200)', 2.4, '✦', 0.95, true);
+      }
+    }
+
+    // =========================================================
+    // CONSTRUCCIÓN DEL RAMO COMPLETO
+    // =========================================================
+    const palettes = [
+      { base: [215, 105, 185], mid: [255, 195, 225], tip: [255, 250, 255], vein: 'rgba(255, 170, 220, 0.7)' },
+      { base: [165, 95, 235],  mid: [235, 185, 255], tip: [255, 245, 255], vein: 'rgba(215, 155, 255, 0.7)' },
+      { base: [235, 120, 170], mid: [255, 215, 235], tip: [255, 255, 255], vein: 'rgba(255, 190, 225, 0.7)' }
+    ];
+
+    const lilyConfigs = [
+      { x:   0, y: -92, z:   0, dx:  0.0, dy: -1.0, dz:  0.1, s: 1.05, p: 0 }, // Central
+      { x: -58, y: -62, z:  46, dx: -0.7, dy: -0.8, dz:  0.6, s: 0.90, p: 1 },
+      { x:  60, y: -66, z:  42, dx:  0.7, dy: -0.8, dz:  0.5, s: 0.92, p: 2 },
+      { x: -56, y: -56, z: -50, dx: -0.6, dy: -0.7, dz: -0.6, s: 0.88, p: 2 },
+      { x:  55, y: -60, z: -48, dx:  0.6, dy: -0.7, dz: -0.6, s: 0.88, p: 1 },
+      { x:   0, y: -44, z:  72, dx:  0.0, dy: -0.6, dz:  0.9, s: 0.86, p: 0 },
+      { x:   4, y: -48, z: -72, dx:  0.0, dy: -0.6, dz: -0.9, s: 0.86, p: 0 }
+    ];
+
+    lilyConfigs.forEach(c => {
+      buildLily(c.x, c.y, c.z, c.dx, c.dy, c.dz, c.s, palettes[c.p]);
+      buildStem(c.x, c.y + 8, c.z, c.x * 0.18, 175, c.z * 0.18);
+    });
+
+    // Hojas verdes esmeralda distribuidas alrededor
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      buildLeaf(Math.cos(a) * 16, 48, Math.sin(a) * 16, a, 76 + (i % 3) * 14, 14);
+    }
+
+    buildWrapper();
+
+    // Partículas flotantes (polen, destellos y corazones sutiles)
+    for (let i = 0; i < 95; i++) {
+      const r = Math.random();
+      floating.push({
+        x: (Math.random() - 0.5) * 620,
+        y: (Math.random() - 0.5) * 520,
+        z: (Math.random() - 0.5) * 420,
+        vy: -(0.22 + Math.random() * 0.55),
+        vx: (Math.random() - 0.5) * 0.25,
+        type: r < 0.16 ? 'heart' : (r < 0.58 ? 'spark' : 'pollen'),
+        size: r < 0.16 ? (7 + Math.random() * 5) : (1.5 + Math.random() * 2.5),
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // Frase 1 en órbita 3D alrededor del ramo
+    const ORBIT_PHRASE = "  Lirios para mi delirio, porque me haces delirar cada vez que te miro a los ojos.  ✦  ";
+
+    // =========================================================
+    // PROYECCIÓN Y RENDERIZADO
+    // =========================================================
+    function project(x, y, z) {
+      const r = rotateVec(x, y, z, rotX, rotY, 0);
+      const fov = 560 * zoom;
+      const dist = 540;
+      const scale = fov / (dist + r.z);
+      return {
+        sx: W * 0.5 + r.x * scale,
+        sy: H * 0.52 + r.y * scale,
+        z: r.z,
+        scale
+      };
+    }
+
+    let tick = 0;
+
+    function draw() {
+      tick += 0.02;
+      if (!isDragging) {
+        rotY += autoSpin;
+      }
+      rotX += (targetRotX - rotX) * 0.08;
+      zoom += (targetZoom - zoom) * 0.1;
+
+      // Fondo completamente negro (#000000)
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, H);
+
+      // Resplandor radial sutil detrás del ramo
+      const bgGlow = ctx.createRadialGradient(W * 0.5, H * 0.46, 20, W * 0.5, H * 0.46, Math.min(W, H) * 0.42);
+      bgGlow.addColorStop(0, 'rgba(180, 75, 190, 0.14)');
+      bgGlow.addColorStop(0.5, 'rgba(110, 40, 140, 0.06)');
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Buffer de dibujo para ordenamiento por profundidad (Z-buffer / Painter's Algorithm)
+      const renderQueue = [];
+
+      // 1. Líneas 3D
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        const p1 = project(l.x1, l.y1, l.z1);
+        const p2 = project(l.x2, l.y2, l.z2);
+        const depth = (p1.z + p2.z) * 0.5;
+        renderQueue.push({ type: 'line', z: depth, p1, p2, color: l.color, width: l.width, alpha: l.alpha });
+      }
+
+      // 2. Puntos / caracteres 3D
+      for (let i = 0; i < points.length; i++) {
+        const pt = points[i];
+        const p = project(pt.x, pt.y, pt.z);
+        renderQueue.push({ type: 'point', z: p.z, p, pt });
+      }
+
+      // 3. Frase 1 en órbita 3D
+      const orbitRadius = 215;
+      const orbitBaseAngle = -tick * 0.35;
+      const chars = Array.from(ORBIT_PHRASE);
+      for (let i = 0; i < chars.length; i++) {
+        const a = orbitBaseAngle + (i / chars.length) * Math.PI * 2;
+        const ox = Math.cos(a) * orbitRadius;
+        const oy = Math.sin(a * 2 + tick) * 14 - 8;
+        const oz = Math.sin(a) * orbitRadius;
+        const p = project(ox, oy, oz);
+        renderQueue.push({
+          type: 'orbitChar',
+          z: p.z,
+          p,
+          ch: chars[i],
+          front: oz < 0
+        });
+      }
+
+      // Ordenar de más lejano a más cercano
+      renderQueue.sort((a, b) => b.z - a.z);
+
+      // Renderizar geometría ordenada
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      for (let i = 0; i < renderQueue.length; i++) {
+        const item = renderQueue[i];
+
+        if (item.type === 'line') {
+          ctx.beginPath();
+          ctx.moveTo(item.p1.sx, item.p1.sy);
+          ctx.lineTo(item.p2.sx, item.p2.sy);
+          ctx.strokeStyle = item.color;
+          ctx.globalAlpha = item.alpha * Math.max(0.25, Math.min(1, item.p1.scale));
+          ctx.lineWidth = Math.max(0.6, item.width * item.p1.scale);
+          ctx.stroke();
+        } else if (item.type === 'point') {
+          const { p, pt } = item;
+          const sz = Math.max(0.9, pt.size * p.scale);
+          const depthFade = Math.max(0.22, Math.min(1.0, (520 - p.z) / 520));
+          ctx.globalAlpha = pt.alpha * depthFade;
+
+          if (pt.glow) {
+            ctx.shadowColor = pt.color;
+            ctx.shadowBlur = 9;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+
+          if (pt.char && sz > 1.35) {
+            ctx.fillStyle = pt.color;
+            ctx.font = `${Math.max(7, Math.round(sz * 4.4))}px 'Fira Code', monospace`;
+            ctx.fillText(pt.char, p.sx, p.sy);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.sx, p.sy, sz, 0, Math.PI * 2);
+            ctx.fillStyle = pt.color;
+            ctx.fill();
+          }
+        } else if (item.type === 'orbitChar') {
+          const { p, ch } = item;
+          const depthFactor = Math.max(0.32, Math.min(1.0, (360 - p.z) / 480));
+          const fontSize = Math.max(10, Math.round(17 * p.scale));
+          ctx.font = `italic 600 ${fontSize}px 'Cormorant Garamond', Georgia, serif`;
+          ctx.fillStyle = depthFactor > 0.65 ? '#fff2fa' : '#d8b4f8';
+          ctx.globalAlpha = depthFactor;
+          ctx.shadowColor = 'rgba(255, 130, 210, 0.9)';
+          ctx.shadowBlur = depthFactor > 0.6 ? 12 : 4;
+          ctx.fillText(ch, p.sx, p.sy);
+        }
+      }
+
+      ctx.shadowBlur = 0;
+
+      // 4. Partículas flotantes ascendiendo lentamente
+      for (let i = 0; i < floating.length; i++) {
+        const f = floating[i];
+        f.y += f.vy;
+        f.x += Math.sin(tick + f.phase) * 0.25 + f.vx;
+        if (f.y < -280) {
+          f.y = 280;
+          f.x = (Math.random() - 0.5) * 620;
+        }
+        const p = project(f.x, f.y, f.z);
+        const twinkle = 0.45 + 0.55 * Math.sin(tick * 2.2 + f.phase);
+        ctx.globalAlpha = twinkle * 0.72;
+
+        if (f.type === 'heart') {
+          ctx.font = `${Math.max(8, Math.round(f.size * p.scale * 1.4))}px serif`;
+          ctx.fillStyle = 'rgb(255, 145, 200)';
+          ctx.shadowColor = 'rgba(255, 105, 180, 0.8)';
+          ctx.shadowBlur = 8;
+          ctx.fillText('♥', p.sx, p.sy);
+        } else if (f.type === 'spark') {
+          ctx.fillStyle = 'rgb(255, 235, 255)';
+          ctx.shadowColor = 'rgba(255, 190, 240, 0.9)';
+          ctx.shadowBlur = 6;
+          ctx.font = `${Math.max(7, Math.round(f.size * 4 * p.scale))}px 'Fira Code', monospace`;
+          ctx.fillText('✦', p.sx, p.sy);
+        } else {
+          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, Math.max(0.8, f.size * 0.65 * p.scale), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgb(255, 210, 120)';
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(draw);
+    }
+
+    // =========================================================
+    // INTERACCIÓN: RATÓN, TÁCTIL Y ZOOM
+    // =========================================================
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      rotY += dx * 0.009;
+      targetRotX = Math.max(-0.55, Math.min(0.85, targetRotX + dy * 0.007));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      targetZoom = Math.max(0.55, Math.min(1.85, targetZoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    // Soporte táctil para rotación y pinch-to-zoom
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        isDragging = true;
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        isDragging = false;
+        pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (e.touches.length === 1 && isDragging) {
+        const dx = e.touches[0].clientX - lastX;
+        const dy = e.touches[0].clientY - lastY;
+        rotY += dx * 0.01;
+        targetRotX = Math.max(-0.55, Math.min(0.85, targetRotX + dy * 0.008));
+        lastX = e.touches[0].clientX;
+        lastY = e.touches[0].clientY;
+      } else if (e.touches.length === 2 && pinchDist) {
+        const newDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        targetZoom = Math.max(0.55, Math.min(1.85, targetZoom * (newDist / pinchDist)));
+        pinchDist = newDist;
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', () => {
+      isDragging = false;
+      pinchDist = null;
+    });
+
+    draw();
+
+    // =========================================================
+    // MÚSICA DE FONDO: "Star Shopping" - Lil Peep
+    // Prioridad 1: archivo local "star-shopping.mp3" (si existe)
+    // Prioridad 2: YouTube IFrame API (audio oficial)
+    // Respaldo: enlace directo a YouTube si el navegador bloquea embed
+    // =========================================================
+    (function initMusic() {
+      const YT_VIDEO_ID = 'm8QQR-wQA0I';
+      const YT_URL = 'https://www.youtube.com/watch?v=m8QQR-wQA0I';
+      const LOCAL_AUDIO_SRC = 'star-shopping.mp3';
+
+      const btn = document.getElementById('musicBtn');
+      const label = document.getElementById('musicLabel');
+
+      let mode = 'init'; // 'local' | 'youtube' | 'link'
+      let isPlaying = false;
+      let pendingPlay = false;
+      let ytPlayer = null;
+      let ytReady = false;
+      let localAudio = null;
+
+      function updateUI(playing, customText) {
+        isPlaying = playing;
+        btn.classList.toggle('playing', playing);
+        if (customText) {
+          label.textContent = customText;
+        } else {
+          label.textContent = playing ? 'Pausar · Star Shopping' : '♫ Star Shopping';
+        }
+      }
+
+      function setupFallbackLink() {
+        mode = 'link';
+        updateUI(false, '♫ Star Shopping (YouTube ↗)');
+      }
+
+      function loadYouTubeAPI() {
+        if (location.protocol === 'file:') {
+          setupFallbackLink();
+          return;
+        }
+        mode = 'youtube';
+        window.onYouTubeIframeAPIReady = function () {
+          ytPlayer = new YT.Player('yt-audio-player', {
+            height: '113',
+            width: '200',
+            videoId: YT_VIDEO_ID,
+            playerVars: {
+              autoplay: 0,
+              controls: 0,
+              disablekb: 1,
+              fs: 0,
+              playsinline: 1,
+              rel: 0,
+              loop: 1,
+              playlist: YT_VIDEO_ID,
+              origin: window.location.origin
+            },
+            events: {
+              onReady: function (e) {
+                ytReady = true;
+                e.target.setVolume(65);
+                if (pendingPlay) {
+                  pendingPlay = false;
+                  e.target.playVideo();
+                }
+              },
+              onStateChange: function (e) {
+                if (e.data === YT.PlayerState.PLAYING) {
+                  updateUI(true);
+                } else if (e.data === YT.PlayerState.PAUSED) {
+                  updateUI(false);
+                } else if (e.data === YT.PlayerState.ENDED) {
+                  e.target.seekTo(0);
+                  e.target.playVideo();
+                }
+              },
+              onError: function () {
+                setupFallbackLink();
+              }
+            }
+          });
+        };
+
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.onerror = setupFallbackLink;
+        document.head.appendChild(tag);
+      }
+
+      function setupLocalAudio() {
+        mode = 'local';
+        localAudio = new Audio(LOCAL_AUDIO_SRC);
+        localAudio.loop = true;
+        localAudio.volume = 0.65;
+        localAudio.preload = 'auto';
+        localAudio.addEventListener('play', () => updateUI(true));
+        localAudio.addEventListener('pause', () => updateUI(false));
+        localAudio.addEventListener('error', () => {
+          localAudio = null;
+          loadYouTubeAPI();
+        });
+        if (pendingPlay) {
+          pendingPlay = false;
+          localAudio.play().catch(() => updateUI(false));
+        }
+      }
+
+      // Detectar si existe star-shopping.mp3 junto al proyecto
+      if (location.protocol === 'file:') {
+        setupLocalAudio();
+      } else {
+        fetch(LOCAL_AUDIO_SRC, { method: 'HEAD' })
+          .then(res => {
+            const ctype = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.ok && !ctype.includes('text/html')) {
+              setupLocalAudio();
+            } else {
+              loadYouTubeAPI();
+            }
+          })
+          .catch(() => loadYouTubeAPI());
+      }
+
+      function playMusic() {
+        if (mode === 'link') {
+          window.open(YT_URL, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (mode === 'local' && localAudio) {
+          localAudio.play().catch(() => updateUI(false));
+          return;
+        }
+        if (mode === 'youtube' && ytReady && ytPlayer) {
+          ytPlayer.playVideo();
+          return;
+        }
+        pendingPlay = true;
+        label.textContent = 'Cargando audio...';
+      }
+
+      function pauseMusic() {
+        pendingPlay = false;
+        if (mode === 'local' && localAudio) {
+          localAudio.pause();
+        } else if (mode === 'youtube' && ytReady && ytPlayer) {
+          ytPlayer.pauseVideo();
+        }
+        updateUI(false);
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (mode === 'link') {
+          window.open(YT_URL, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        if (isPlaying) {
+          pauseMusic();
+        } else {
+          playMusic();
+        }
+      });
+
+      // Primer gesto del usuario en la página arranca la música automáticamente
+      function autoStartOnFirstGesture(e) {
+        if (e.target === btn || btn.contains(e.target)) return;
+        cleanupGestureListeners();
+        if (!isPlaying && mode !== 'link') {
+          playMusic();
+        }
+      }
+
+      function cleanupGestureListeners() {
+        window.removeEventListener('pointerdown', autoStartOnFirstGesture);
+        window.removeEventListener('touchstart', autoStartOnFirstGesture);
+        window.removeEventListener('keydown', autoStartOnFirstGesture);
+      }
+
+      window.addEventListener('pointerdown', autoStartOnFirstGesture, { passive: true });
+      window.addEventListener('touchstart', autoStartOnFirstGesture, { passive: true });
+      window.addEventListener('keydown', autoStartOnFirstGesture, { passive: true });
+    })();
+  </script>
+</body>
+</html>
